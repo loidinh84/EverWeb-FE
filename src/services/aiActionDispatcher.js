@@ -1,6 +1,7 @@
 import weddingApi from "./weddingApi";
 import { getGuests, createGuest, updateGuest, deleteGuest } from "./guestApi";
 import giftApi from "./giftApi";
+import aiApi from "./aiApi";
 import {
   DEFAULT_TABLES,
   INITIAL_GUESTS,
@@ -146,6 +147,28 @@ export function parseIntentFromUserPrompt(prompt = "") {
     return { type: "SET_INVITATION_TEMPLATE", templateId: templateMatch[1].toUpperCase() };
   }
 
+  // Phát hiện nhanh ý định báo RSVP trong chat của khách mời
+  const isRsvpDecline =
+    /(?:khong the tham du|vang mat|xin phep vang|khong di duoc|tu choi tham du|ban khong du)/i.test(text);
+  const isRsvpAttend =
+    !isRsvpDecline &&
+    /(?:xac nhan tham du|bao tham du|se tham du|toi se den|minh se den|se co mat|rsvp)/i.test(text);
+
+  if (isRsvpAttend || isRsvpDecline) {
+    const rawNameMatch = prompt.match(
+      /(?:tôi tên(?: là)?|mình tên(?: là)?|em tên(?: là)?|tôi là|mình là|em là|họ tên[:\s]+)\s*([^,.;\n]+)/i
+    );
+    const compMatch = text.match(/(\d+)\s*(?:nguoi di cung|nguoi ban|ban di cung|khach di cung)/i);
+    if (rawNameMatch) {
+      return {
+        type: "SUBMIT_GUEST_RSVP",
+        guestName: rawNameMatch[1].trim(),
+        attending: isRsvpAttend,
+        companions: isRsvpAttend && compMatch ? Number(compMatch[1]) : 0,
+      };
+    }
+  }
+
   return null;
 }
 
@@ -160,11 +183,16 @@ export function parseActionTagFromAiResponse(aiText = "") {
   const paramsStr = match[2];
   const params = {};
 
-  const paramRegex = /(\w+)="([^"]*)"|(\w+)=(\d+)/g;
+  const paramRegex = /(\w+)="([^"]*)"|(\w+)=(true|false|-?\d+)/gi;
   let pMatch;
   while ((pMatch = paramRegex.exec(paramsStr)) !== null) {
     const key = pMatch[1] || pMatch[3];
-    const val = pMatch[2] !== undefined ? pMatch[2] : Number(pMatch[4]);
+    let val = pMatch[2] !== undefined ? pMatch[2] : pMatch[4];
+    if (pMatch[2] === undefined) {
+      if (val.toLowerCase() === "true") val = true;
+      else if (val.toLowerCase() === "false") val = false;
+      else val = Number(val);
+    }
     params[key] = val;
   }
 
@@ -284,6 +312,21 @@ function buildActionPreview(parsedIntent) {
         title: "Gửi Email mời cưới",
         summary: `Gửi email tiêu đề **"${parsedIntent.subject || "Thiệp mời cưới"}"** tới **${parsedIntent.recipients || "toàn bộ khách có email"}**.`,
       };
+    case "SUBMIT_GUEST_RSVP": {
+      const guestName = parsedIntent.guest_name || parsedIntent.guestName || parsedIntent.name || "Khách mời";
+      const attending = parsedIntent.attending !== false && parsedIntent.status !== "declined";
+      const companions = attending ? Math.max(0, Number(parsedIntent.companions) || 0) : 0;
+      return {
+        ...base,
+        toolName: "submit_guest_rsvp",
+        title: "Xác nhận tham dự (RSVP)",
+        summary: `Khách **${guestName}** báo **${attending ? "Tham dự" : "Không thể tham dự"}**${
+          companions > 0 ? ` (đi cùng ${companions} người)` : ""
+        }${parsedIntent.meal ? ` · Món: ${parsedIntent.meal}` : ""}${
+          parsedIntent.note ? ` · Lời chúc: "${parsedIntent.note}"` : ""
+        }.`,
+      };
+    }
     default:
       return null;
   }
@@ -292,7 +335,10 @@ function buildActionPreview(parsedIntent) {
 /**
  * Chuẩn bị thao tác cần xác nhận (chưa ghi xuống DB).
  */
-export function prepareAiDirectAction({ userPrompt, aiResponseText }) {
+export function prepareAiDirectAction({ userPrompt, aiResponseText, pendingToolCalls }) {
+  if (Array.isArray(pendingToolCalls) && pendingToolCalls.length > 0 && pendingToolCalls[0]) {
+    return pendingToolCalls[0];
+  }
   const parsedIntent =
     parseActionTagFromAiResponse(aiResponseText) || parseIntentFromUserPrompt(userPrompt);
   if (!parsedIntent) return null;
@@ -304,12 +350,24 @@ export function prepareAiDirectAction({ userPrompt, aiResponseText }) {
  */
 export async function executePreparedAiAction({ wedding, pendingAction }) {
   const parsedIntent = pendingAction?.params || pendingAction;
-  if (!parsedIntent?.type) {
+  if (!parsedIntent?.type && !pendingAction?.toolName) {
     return { handled: false };
   }
 
+  const actionType = parsedIntent.type || (pendingAction?.toolName === "submit_guest_rsvp" ? "SUBMIT_GUEST_RSVP" : "");
   const weddingId = wedding?.id;
-  if (!weddingId && !["MOVE_GUEST", "ASSIGN_GUEST", "REMOVE_GUEST", "AUTO_SEAT", "ADD_TABLE", "DELETE_TABLE"].includes(parsedIntent.type)) {
+  if (
+    !weddingId &&
+    ![
+      "MOVE_GUEST",
+      "ASSIGN_GUEST",
+      "REMOVE_GUEST",
+      "AUTO_SEAT",
+      "ADD_TABLE",
+      "DELETE_TABLE",
+      "SUBMIT_GUEST_RSVP",
+    ].includes(actionType)
+  ) {
     return {
       handled: true,
       success: false,
@@ -348,7 +406,7 @@ export async function executePreparedAiAction({ wedding, pendingAction }) {
 
   let actionResult;
 
-  switch (parsedIntent.type) {
+  switch (actionType) {
     case "MOVE_GUEST":
     case "ASSIGN_GUEST": {
       const gQuery = parsedIntent.guest || parsedIntent.guestQuery;
@@ -725,6 +783,45 @@ export async function executePreparedAiAction({ wedding, pendingAction }) {
           title: "Đã gửi email mời cưới",
           detail: `Đã gửi thành công tới **${result?.sentCount ?? 0} địa chỉ email**.`,
           actionType: "SEND_EMAIL",
+        },
+      };
+    }
+
+    case "SUBMIT_GUEST_RSVP": {
+      const result = await aiApi.executeTool({
+        toolName: "submit_guest_rsvp",
+        input: {
+          guest_name:
+            parsedIntent.guest_name ||
+            parsedIntent.guestName ||
+            parsedIntent.name ||
+            "",
+          attending: parsedIntent.attending !== false && parsedIntent.status !== "declined",
+          companions: Number(parsedIntent.companions) || 0,
+          meal: parsedIntent.meal || "",
+          allergy: parsedIntent.allergy || "",
+          note: parsedIntent.note || parsedIntent.wishes || "",
+          email: parsedIntent.email || "",
+          phone: parsedIntent.phone || "",
+          wedding_slug: parsedIntent.wedding_slug || wedding?.slug || "",
+        },
+        weddingId: weddingId || undefined,
+        weddingSlug: wedding?.slug || undefined,
+        confirmedByUser: true,
+      });
+
+      window.dispatchEvent(new CustomEvent("everweb:guests-updated", { detail: { guest: result?.guest } }));
+      window.dispatchEvent(new CustomEvent("everweb:rsvp-updated", { detail: { answer: result?.answer } }));
+
+      return {
+        handled: true,
+        success: true,
+        actionResult: {
+          title: "Đã ghi nhận xác nhận tham dự",
+          detail:
+            result?.detail ||
+            "Phản hồi RSVP của bạn đã được lưu trực tiếp vào danh sách khách mời.",
+          actionType: "SUBMIT_GUEST_RSVP",
         },
       };
     }

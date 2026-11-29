@@ -8,13 +8,15 @@ import {
   Shirt,
   Sparkles,
 } from "lucide-react";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
-import galleryCeremony from "../../assets/image/gallery-ceremony.jpg";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
-import galleryDining from "../../assets/image/gallery-dining.jpg";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
-import beachHero from "../../assets/image/template-beach-hero.webp";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
 import RoyalRibbonLayout from "./RoyalRibbonLayout";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const beachHero = CLOUD_ASSETS.BEACH_HERO;
 
 const LOVE_STORY_MILESTONES = [
   {

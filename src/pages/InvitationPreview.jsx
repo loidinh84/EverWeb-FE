@@ -40,15 +40,17 @@ import weddingApi from "../services/weddingApi.js";
 import uploadApi from "../services/uploadApi.js";
 import { buildQrCodeUrl } from "../utils/weddingHelpers";
 
-// Import ảnh chất lượng cao từ assets EverWeb & ảnh mẫu ngoại cảnh biển N00
-import beachHero from "../assets/image/template-beach-hero.webp";
-import beachThumb from "../assets/image/template-beach-thumb.webp";
-import weddingCouple from "../assets/image/wedding-couple.jpg";
-import heroWedding from "../assets/image/hero-wedding.jpg";
-import galleryCeremony from "../assets/image/gallery-ceremony.jpg";
-import galleryDining from "../assets/image/gallery-dining.jpg";
-import galleryBouquet from "../assets/image/gallery-bouquet.jpg";
-import slurpeeCouple from "../assets/image/slurpee-couple.jpg";
+// Sử dụng ảnh thật từ kho Cloudinary EverWeb
+import { CLOUD_ASSETS } from "../constants/cloudAssets";
+
+const beachHero = CLOUD_ASSETS.BEACH_HERO;
+const beachThumb = CLOUD_ASSETS.BEACH_THUMB;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const slurpeeCouple = CLOUD_ASSETS.SLURPEE_COUPLE;
 import {
   INITIAL_GUEST_TRACKING,
   INITIAL_INVITATION_DATA,

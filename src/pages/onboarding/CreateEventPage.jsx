@@ -20,7 +20,9 @@ import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
 import weddingApi from "../../services/weddingApi";
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export default function CreateEventPage() {
   const { user, logout } = useAuth();

@@ -24,7 +24,9 @@ import { Modal, useToast } from "../../components/common";
 import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
 import { buildQrCodeUrl } from "../../utils/weddingHelpers";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 import FeatureShell from "./FeatureShell";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import {

@@ -1,11 +1,13 @@
-import beachHero from "../assets/image/template-beach-hero.webp";
-import beachThumb from "../assets/image/template-beach-thumb.webp";
-import slurpeeCouple from "../assets/image/slurpee-couple.jpg";
-import heroWedding from "../assets/image/hero-wedding.jpg";
-import galleryCeremony from "../assets/image/gallery-ceremony.jpg";
-import galleryBouquet from "../assets/image/gallery-bouquet.jpg";
-import galleryDining from "../assets/image/gallery-dining.jpg";
-import weddingCouple from "../assets/image/wedding-couple.jpg";
+import { CLOUD_ASSETS, CLOUD_GALLERY } from "./cloudAssets";
+
+const beachHero = CLOUD_ASSETS.BEACH_HERO;
+const beachThumb = CLOUD_ASSETS.BEACH_THUMB;
+const slurpeeCouple = CLOUD_ASSETS.SLURPEE_COUPLE;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 
 export const INVITATION_TEMPLATES = [
   {
@@ -153,9 +155,9 @@ export const INVITATION_TEMPLATES = [
     bannerBg: "#1B365D",
     headingFont: "font-display",
     defaultPhotos: {
-      hero_photo: heroWedding,
-      groom_photo: weddingCouple,
-      bride_photo: galleryCeremony,
+      hero_photo: CLOUD_GALLERY[6],
+      groom_photo: CLOUD_GALLERY[23],
+      bride_photo: CLOUD_GALLERY[24],
     },
   },
 ];

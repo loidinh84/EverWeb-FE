@@ -86,10 +86,8 @@ function HomeRoute() {
 
 function App() {
   const location = useLocation();
-  const isInvitationOrWebsite =
+  const hideChatbot =
     location.pathname.startsWith(ROUTE_PATHS.INVITATION) ||
-    location.pathname.startsWith("/w/") ||
-    location.pathname.startsWith("/rsvp/") ||
     location.pathname.startsWith("/contact/");
 
   return (
@@ -186,7 +184,7 @@ function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-      {!isInvitationOrWebsite && (
+      {!hideChatbot && (
         <Suspense fallback={null}>
           <WeddingAssistantChatbot />
         </Suspense>

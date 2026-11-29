@@ -6,11 +6,12 @@ import {
   Sparkles,
   Type,
 } from "lucide-react";
-import galleryBouquet from "../../../assets/image/gallery-bouquet.jpg";
-import galleryCeremony from "../../../assets/image/gallery-ceremony.jpg";
-import galleryDining from "../../../assets/image/gallery-dining.jpg";
-import heroWedding from "../../../assets/image/hero-wedding.jpg";
 import { CLOUD_ASSETS } from "../../../constants/cloudAssets";
+
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export const COLOR_THEMES = [
   {

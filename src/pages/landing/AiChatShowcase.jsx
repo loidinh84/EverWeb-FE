@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 
 const SCENARIOS = [
   {

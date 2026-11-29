@@ -1,7 +1,9 @@
 import { Building2, Coffee, Compass, Utensils } from "lucide-react";
-import galleryDining from "../../../assets/image/gallery-dining.jpg";
-import galleryCeremony from "../../../assets/image/gallery-ceremony.jpg";
-import heroWedding from "../../../assets/image/hero-wedding.jpg";
+import { CLOUD_ASSETS } from "../../../constants/cloudAssets";
+
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export const INITIAL_HOTELS = [
   {

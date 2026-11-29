@@ -35,8 +35,9 @@ import { useAuth } from "../../hooks/useAuth";
 import weddingApi from "../../services/weddingApi";
 import CollaboratorsModal from "./CollaboratorsModal";
 import FeedbackModal from "./FeedbackModal";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 import {
   COLOR_THEMES,
   COVER_IMAGES,

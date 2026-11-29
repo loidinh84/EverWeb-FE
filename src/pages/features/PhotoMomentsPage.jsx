@@ -19,11 +19,13 @@ import {
   X,
 } from "lucide-react";
 import { Modal, useToast } from "../../components/common";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
-import galleryCeremony from "../../assets/image/gallery-ceremony.jpg";
-import galleryDining from "../../assets/image/gallery-dining.jpg";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 import FeatureShell from "./FeatureShell";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import { buildQrCodeUrl } from "../../utils/weddingHelpers";

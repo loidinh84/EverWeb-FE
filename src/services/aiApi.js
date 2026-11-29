@@ -41,6 +41,62 @@ export const aiApi = {
     });
     return response.data;
   },
+
+  /**
+   * Thực thi AI Tool (VD: submit_guest_rsvp) sau khi người dùng xác nhận
+   * @param {Object} payload
+   */
+  async executeTool(payload) {
+    const response = await api.post("/ai/tools/execute", payload);
+    return response.data?.data ?? response.data;
+  },
+
+  async listPrompts(mode) {
+    const response = await api.get("/ai/training/prompts", {
+      params: mode ? { mode } : {},
+    });
+    return response.data?.data ?? [];
+  },
+
+  async createPrompt(payload) {
+    const response = await api.post("/ai/training/prompts", payload);
+    return response.data?.data;
+  },
+
+  async activatePrompt(id) {
+    const response = await api.patch(`/ai/training/prompts/${id}/activate`);
+    return response.data?.data;
+  },
+
+  async listKnowledge() {
+    const response = await api.get("/ai/training/knowledge");
+    return response.data?.data ?? [];
+  },
+
+  async createKnowledge(payload) {
+    const response = await api.post("/ai/training/knowledge", payload);
+    return response.data?.data;
+  },
+
+  async updateKnowledge(id, payload) {
+    const response = await api.patch(`/ai/training/knowledge/${id}`, payload);
+    return response.data?.data;
+  },
+
+  async deleteKnowledge(id) {
+    const response = await api.delete(`/ai/training/knowledge/${id}`);
+    return response.data?.data;
+  },
+
+  async searchKnowledge(query, mode = "owner") {
+    const response = await api.post("/ai/training/search", { query, mode });
+    return response.data?.data ?? [];
+  },
+
+  async exportTrainingJsonl() {
+    const response = await api.get("/ai/training/export-jsonl");
+    return response.data?.data;
+  },
 };
 
 export default aiApi;

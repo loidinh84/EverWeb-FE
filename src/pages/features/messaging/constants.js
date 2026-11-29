@@ -6,11 +6,13 @@ import {
   MessageSquare,
   Users,
 } from "lucide-react";
-import weddingCouple from "../../../assets/image/wedding-couple.jpg";
-import galleryBouquet from "../../../assets/image/gallery-bouquet.jpg";
-import heroWedding from "../../../assets/image/hero-wedding.jpg";
-import galleryCeremony from "../../../assets/image/gallery-ceremony.jpg";
-import galleryDining from "../../../assets/image/gallery-dining.jpg";
+import { CLOUD_ASSETS } from "../../../constants/cloudAssets";
+
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const galleryDining = CLOUD_ASSETS.GALLERY_DINING;
 
 export const QUICK_TEMPLATES = [
   {

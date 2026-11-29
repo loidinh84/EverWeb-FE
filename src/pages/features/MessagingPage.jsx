@@ -21,8 +21,10 @@ import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 import { PAPER_DIGITAL_CARDS, QUICK_TEMPLATES } from "./messaging/constants";
 import { getGuests } from "../../services/guestApi";
 import { mapDbGuestsToUi } from "../../utils/guestMapper";

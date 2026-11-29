@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   ArrowUp,
   X,
@@ -15,9 +16,11 @@ import {
   ShieldCheck,
   Users,
   Gift,
+  Heart,
 } from "lucide-react";
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import aiApi from "../../services/aiApi";
+import weddingApi from "../../services/weddingApi";
 import { useToast } from "../common";
 import { useCurrentWedding } from "../../pages/features/useCurrentWedding";
 import {
@@ -62,6 +65,24 @@ const QUICK_PROMPTS = [
   },
 ];
 
+const GUEST_QUICK_PROMPTS = [
+  {
+    label: "Báo tham dự tiệc",
+    icon: Heart,
+    prompt: "Tôi tên là Nguyễn Minh Anh, tôi xác nhận sẽ tham dự cùng 1 người bạn",
+  },
+  {
+    label: "Xin phép vắng mặt",
+    icon: Users,
+    prompt: "Tôi tên là Trần Văn Nam, rất tiếc tôi bận không thể tham dự, chúc hai bạn trăm năm hạnh phúc",
+  },
+  {
+    label: "Thời gian & Địa điểm",
+    icon: Sparkles,
+    prompt: "Lễ cưới được tổ chức vào thời gian và địa điểm nào vậy?",
+  },
+];
+
 const INITIAL_MESSAGES = [
   {
     id: "welcome-1",
@@ -72,13 +93,76 @@ const INITIAL_MESSAGES = [
   },
 ];
 
+function createGuestWelcomeMessages(coupleLabel) {
+  return [
+    {
+      id: "guest-welcome-1",
+      role: "assistant",
+      content: `Chào mừng bạn đến với lễ cưới của **${coupleLabel || "Cô dâu & Chú rể"}**.\n\nBạn có thể hỏi thông tin ngày giờ, địa điểm tổ chức hoặc **nhắn trực tiếp tại đây để báo xác nhận tham dự (RSVP)** cùng số người đi cùng và lời chúc nhé.`,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
+
 export default function WeddingAssistantChatbot({ selectedWedding }) {
+  const location = useLocation();
+  const slugMatch = location.pathname.match(/^\/(?:w|rsvp|contact)\/([^/?#]+)/);
+  const publicSlug = slugMatch ? decodeURIComponent(slugMatch[1]) : "";
+  const isGuestMode = Boolean(publicSlug && !selectedWedding);
+  const storageKey = isGuestMode ? `${STORAGE_KEY}_guest_${publicSlug}` : STORAGE_KEY;
+
+  return (
+    <WeddingAssistantChatbotInner
+      key={storageKey}
+      selectedWedding={selectedWedding}
+      publicSlug={publicSlug}
+      isGuestMode={isGuestMode}
+      storageKey={storageKey}
+    />
+  );
+}
+
+function WeddingAssistantChatbotInner({
+  selectedWedding,
+  publicSlug,
+  isGuestMode,
+  storageKey,
+}) {
   const toast = useToast();
   const { wedding: currentWedding } = useCurrentWedding();
+  const [publicWeddingState, setPublicWeddingState] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!publicSlug) return;
+    let active = true;
+    weddingApi
+      .getPublicWeddingSite(publicSlug)
+      .then((res) => {
+        if (active && res?.wedding) {
+          setPublicWeddingState({ slug: publicSlug, wedding: res.wedding });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [publicSlug]);
+
+  const publicWedding =
+    publicSlug && publicWeddingState?.slug === publicSlug
+      ? publicWeddingState.wedding
+      : null;
+
+  const effectiveWedding = selectedWedding || publicWedding || currentWedding;
+  const coupleDisplayLabel =
+    effectiveWedding?.title ||
+    [effectiveWedding?.groom_name, effectiveWedding?.bride_name].filter(Boolean).join(" & ") ||
+    effectiveWedding?.label;
+
   const [messages, setMessages] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -86,7 +170,7 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
     } catch (e) {
       console.error("Failed to load saved chat:", e);
     }
-    return INITIAL_MESSAGES;
+    return isGuestMode ? createGuestWelcomeMessages(coupleDisplayLabel) : INITIAL_MESSAGES;
   });
 
   const [input, setInput] = useState("");
@@ -104,11 +188,11 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+      localStorage.setItem(storageKey, JSON.stringify(messages));
     } catch (e) {
       console.error("Failed to save chat:", e);
     }
-  }, [messages]);
+  }, [messages, storageKey]);
 
   useEffect(() => {
     if (isOpen) {
@@ -125,10 +209,10 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
 
   const handleReset = () => {
     if (window.confirm("Bạn có chắc muốn đặt lại cuộc trò chuyện này không?")) {
-      setMessages(INITIAL_MESSAGES);
+      setMessages(isGuestMode ? createGuestWelcomeMessages(coupleDisplayLabel) : INITIAL_MESSAGES);
       setErrorMsg("");
       try {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(storageKey);
       } catch (e) {
         console.error("Failed to clear chat storage:", e);
       }
@@ -157,9 +241,9 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
         content: m.content,
       }));
 
-      const effectiveWedding = selectedWedding || currentWedding;
       let replyText = "";
       let model = "";
+      let pendingToolCalls = [];
 
       try {
         const response = await aiApi.chat({
@@ -169,6 +253,8 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
             effectiveWedding?.id && effectiveWedding.id.length === 36
               ? effectiveWedding.id
               : undefined,
+          weddingSlug: effectiveWedding?.slug || publicSlug || undefined,
+          mode: isGuestMode ? "guest" : "owner",
         });
 
         replyText =
@@ -176,14 +262,18 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
           response.data ||
           "";
         model = response.data?.model;
+        pendingToolCalls = Array.isArray(response.data?.pendingToolCalls)
+          ? response.data.pendingToolCalls
+          : [];
       } catch (chatErr) {
         console.warn("AI chat API notice:", chatErr.message);
       }
 
-      // CHUẨN BỊ THAO TÁC CẦN XÁC NHẬN (CHƯA TỰ Ý GHI DB)
+      // CHUẨN BỊ THAO TÁC CẦN XÁC NHẬN (ƯU TIÊN TOOL CALL TỪ BACKEND)
       const pendingAction = prepareAiDirectAction({
         userPrompt: textToSend,
         aiResponseText: replyText,
+        pendingToolCalls,
       });
 
       let cleanedReply = (replyText || "").replace(/\[ACTION:[^\]]+\]/g, "").trim();
@@ -235,7 +325,6 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
     if (!pendingAction || executingActionId) return;
     setExecutingActionId(msgId);
     try {
-      const effectiveWedding = selectedWedding || currentWedding;
       const res = await executePreparedAiAction({
         wedding: effectiveWedding,
         pendingAction,
@@ -328,7 +417,9 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
               </span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             </div>
-            <p className="text-[11px] text-stone-400">Hỏi bất kỳ điều gì...</p>
+            <p className="text-[11px] text-stone-400">
+              {isGuestMode ? "Báo tham dự & Hỏi đáp..." : "Hỏi bất kỳ điều gì..."}
+            </p>
           </div>
         </button>
       )}
@@ -576,7 +667,7 @@ export default function WeddingAssistantChatbot({ selectedWedding }) {
 
           {/* GỢI Ý NHANH (PROMPT CHIPS DẠNG PILL) */}
           <div className="flex items-center gap-1.5 overflow-x-auto ew-no-scrollbar pt-2 pb-1 border-t border-stone-100">
-            {QUICK_PROMPTS.map((item, idx) => {
+            {(isGuestMode ? GUEST_QUICK_PROMPTS : QUICK_PROMPTS).map((item, idx) => {
               const IconComponent = item.icon;
               return (
                 <button

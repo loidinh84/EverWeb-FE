@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Flower2 } from "lucide-react";
 import { useToast } from "../../components/common";
@@ -7,9 +7,11 @@ import { useAuth } from "../../hooks/useAuth";
 import { extractApiError } from "../../services/api";
 import weddingApi from "../../services/weddingApi";
 import { slugifyVietnamese } from "../../utils/weddingHelpers";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
-import galleryCeremony from "../../assets/image/gallery-ceremony.jpg";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export default function WeddingSetupPage() {
   const { user, logout } = useAuth();

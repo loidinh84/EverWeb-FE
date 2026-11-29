@@ -1,7 +1,9 @@
-import beachHero from "../../assets/image/template-beach-hero.webp";
-import beachThumb from "../../assets/image/template-beach-thumb.webp";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
-import slurpeeCouple from "../../assets/image/slurpee-couple.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const beachHero = CLOUD_ASSETS.BEACH_HERO;
+const beachThumb = CLOUD_ASSETS.BEACH_THUMB;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const slurpeeCouple = CLOUD_ASSETS.SLURPEE_COUPLE;
 
 export const INITIAL_INVITATION_DATA = {
   title: "LỄ THÀNH HÔN",

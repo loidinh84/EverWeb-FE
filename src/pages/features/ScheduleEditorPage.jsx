@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
-import galleryCeremony from "../../assets/image/gallery-ceremony.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 
 const DEFAULT_EVENTS = [

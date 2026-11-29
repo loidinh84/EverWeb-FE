@@ -18,9 +18,11 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import heroWedding from "../../assets/image/hero-wedding.jpg";
-import galleryCeremony from "../../assets/image/gallery-ceremony.jpg";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 
 export default function ScrollHero({ onOpenDashboard }) {
   const containerRef = useRef(null);

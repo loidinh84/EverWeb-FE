@@ -1,6 +1,8 @@
-import heroWedding from "../../assets/image/hero-wedding.jpg";
-import weddingCouple from "../../assets/image/wedding-couple.jpg";
-import galleryBouquet from "../../assets/image/gallery-bouquet.jpg";
+import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 
 export default function AuthVisualShowcase() {
   return (

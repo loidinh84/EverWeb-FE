@@ -25,6 +25,7 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 import { extractApiError } from "../../services/api";
 import authApi from "../../services/authApi";
+import AiTrainingPanel from "./AiTrainingPanel";
 
 const RBAC_MATRIX = [
   {
@@ -460,20 +461,29 @@ export default function AdminDashboardPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      if (key === "settings") {
+                        document
+                          .getElementById("ai-training-center")
+                          ?.scrollIntoView({ behavior: "smooth" });
+                        return;
+                      }
                       toast.info(
                         `Module "${title}" đang sẵn sàng kết nối API quản trị chi tiết.`
-                      )
-                    }
+                      );
+                    }}
                     className="text-xs font-semibold text-[#A67C37] transition hover:text-[#7A5622]"
                   >
-                    Xem chi tiết
+                    {key === "settings" ? "Mở trung tâm AI" : "Xem chi tiết"}
                   </button>
                 </div>
               </div>
             )
           )}
         </section>
+
+        {/* Trung tâm Huấn luyện EverWeb AI */}
+        <AiTrainingPanel />
       </main>
     </div>
   );

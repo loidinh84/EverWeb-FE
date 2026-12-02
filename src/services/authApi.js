@@ -45,6 +45,19 @@ export const authApi = {
     return response.data;
   },
 
+  async updateProfile({ full_name }) {
+    const response = await api.patch("/auth/me", { full_name });
+    return {
+      user: response.data?.data?.user ?? null,
+      message: response.data?.message || "Cập nhật thông tin tài khoản thành công!",
+    };
+  },
+
+  async deleteAccount({ password }) {
+    const response = await api.delete("/auth/me", { data: { password } });
+    return response.data;
+  },
+
   async forgotPassword(email) {
     const response = await api.post(
       "/auth/forgot-password",

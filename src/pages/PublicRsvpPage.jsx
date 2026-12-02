@@ -20,9 +20,11 @@ export default function PublicRsvpPage() {
   const [meal, setMeal] = useState("Món mặn");
   const [allergy, setAllergy] = useState("");
   const [note, setNote] = useState("");
+  const [rsvpPassword, setRsvpPassword] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [mountNow] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -64,6 +66,7 @@ export default function PublicRsvpPage() {
         meal: attending ? meal : "",
         allergy: attending ? allergy.trim() : "",
         note: note.trim(),
+        ...(rsvpPassword ? { password: rsvpPassword.trim() } : {}),
       });
       setSubmitted(true);
     } catch (err) {
@@ -87,6 +90,16 @@ export default function PublicRsvpPage() {
   }
 
   const wedding = siteData?.wedding;
+  const rsvpCfg = siteData?.features?.rsvp_config || {};
+  const isRsvpClosed = rsvpCfg.isRsvpOpen === false;
+  const isDeadlinePassed = Boolean(
+    rsvpCfg.hasDeadline &&
+      rsvpCfg.rsvpDeadline &&
+      mountNow > new Date(`${String(rsvpCfg.rsvpDeadline).slice(0, 10)}T23:59:59`).getTime()
+  );
+  const allowPlusOne = rsvpCfg.allowPlusOne !== false;
+  const requirePassword = Boolean(rsvpCfg.requirePassword && rsvpCfg.hasRsvpPassword);
+
   const coupleNames =
     wedding?.title ||
     [wedding?.groom_name, wedding?.bride_name].filter(Boolean).join(" & ") ||
@@ -107,7 +120,27 @@ export default function PublicRsvpPage() {
         </div>
 
         <div className="p-6 sm:p-8">
-          {submitted ? (
+          {isRsvpClosed || isDeadlinePassed ? (
+            <div className="text-center py-6 space-y-4">
+              <Heart className="w-10 h-10 text-stone-400 mx-auto" />
+              <h2 className="text-lg font-bold text-[#1F1A17]">
+                {isDeadlinePassed
+                  ? "Đã hết hạn xác nhận tham dự (RSVP)"
+                  : "Cổng xác nhận tham dự hiện đang đóng"}
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-600">
+                Vui lòng liên hệ trực tiếp với{" "}
+                <span className="font-semibold text-[#1F1A17]">{coupleNames}</span>{" "}
+                nếu bạn cần thay đổi thông tin tham dự.
+              </p>
+              <Link
+                to={`/w/${slug}`}
+                className="inline-flex items-center justify-center rounded-full bg-[#1F1A17] px-5 py-2.5 text-xs font-semibold text-white hover:bg-stone-800 transition"
+              >
+                Quay lại Website cưới
+              </Link>
+            </div>
+          ) : submitted ? (
             <div className="text-center py-6 space-y-4">
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">
@@ -129,6 +162,28 @@ export default function PublicRsvpPage() {
               {error && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
                   {error}
+                </div>
+              )}
+
+              {rsvpCfg.restrictToGuestList && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-[11px] text-amber-800">
+                  Sự kiện này chỉ nhận phản hồi từ khách có tên trong danh sách khách mời. Vui lòng nhập chính xác họ tên của bạn.
+                </div>
+              )}
+
+              {requirePassword && (
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-stone-700">
+                    Mật khẩu sự kiện <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={rsvpPassword}
+                    onChange={(e) => setRsvpPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu được ghi trên thiệp mời"
+                    className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
+                  />
                 </div>
               )}
 
@@ -204,20 +259,22 @@ export default function PublicRsvpPage() {
               </div>
 
               {attending && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-stone-700">
-                      Số người đi cùng
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={10}
-                      value={companions}
-                      onChange={(e) => setCompanions(e.target.value)}
-                      className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
-                    />
-                  </div>
+                <div className={`grid grid-cols-1 ${allowPlusOne ? "sm:grid-cols-2" : ""} gap-3`}>
+                  {allowPlusOne && (
+                    <div className="space-y-1">
+                      <label className="block text-xs font-semibold text-stone-700">
+                        Số người đi cùng
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        value={companions}
+                        onChange={(e) => setCompanions(e.target.value)}
+                        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
+                      />
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <label className="block text-xs font-semibold text-stone-700">
                       Khẩu phần ăn

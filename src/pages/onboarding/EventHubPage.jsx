@@ -968,27 +968,67 @@ export default function EventHubPage() {
                     · {item.venue_name || "Chưa chọn địa điểm"}
                   </p>
                 </div>
-                {isActive ? (
-                  <span className="rounded-full bg-[#3B52DE] px-3 py-1 text-[11px] font-semibold text-white">
-                    Đang mở
-                  </span>
-                ) : (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {isActive ? (
+                    <span className="rounded-full bg-[#3B52DE] px-3 py-1 text-[11px] font-semibold text-white">
+                      Đang mở
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWedding(item);
+                        sessionStorage.setItem(
+                          "everweb_pending_wedding",
+                          JSON.stringify(item)
+                        );
+                        setIsEventsModalOpen(false);
+                        toast.success("Đã chuyển sang sự kiện đã chọn");
+                      }}
+                      className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE]"
+                    >
+                      Mở
+                    </button>
+                  )}
                   <button
                     type="button"
+                    title="Cài đặt sự kiện"
                     onClick={() => {
-                      setWedding(item);
-                      sessionStorage.setItem(
-                        "everweb_pending_wedding",
-                        JSON.stringify(item)
-                      );
                       setIsEventsModalOpen(false);
-                      toast.success("Đã chuyển sang sự kiện đã chọn");
+                      navigate(ROUTE_PATHS.EVENT_SETTINGS, {
+                        state: { wedding: item },
+                      });
                     }}
-                    className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE]"
+                    className="rounded-full border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#3B52DE] hover:text-[#3B52DE]"
                   >
-                    Mở sự kiện
+                    <Pencil size={12} />
                   </button>
-                )}
+                  <button
+                    type="button"
+                    title="Sao chép link chia sẻ"
+                    onClick={() => {
+                      const url = `${window.location.origin}/w/${item.slug || "khang-an"}`;
+                      navigator.clipboard?.writeText(url);
+                      toast.success(`Đã sao chép: ${url}`);
+                    }}
+                    className="rounded-full border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#3B52DE] hover:text-[#3B52DE]"
+                  >
+                    <Share2 size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Xem trước Website"
+                    onClick={() => {
+                      setIsEventsModalOpen(false);
+                      navigate(ROUTE_PATHS.WEBSITE_PREVIEW, {
+                        state: { wedding: item },
+                      });
+                    }}
+                    className="rounded-full border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#3B52DE] hover:text-[#3B52DE]"
+                  >
+                    <ExternalLink size={12} />
+                  </button>
+                </div>
               </div>
             );
           })}

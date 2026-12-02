@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Calendar, Gift, Heart, Loader2, MapPin, BedDouble } from "lucide-react";
+import {
+  BedDouble,
+  Calendar,
+  Clock,
+  Gift,
+  Heart,
+  Loader2,
+  Lock,
+  MapPin,
+  Megaphone,
+} from "lucide-react";
 import weddingApi from "../services/weddingApi";
 import {
   COLOR_THEMES,
@@ -9,11 +19,24 @@ import {
 } from "./features/website-design/constants";
 import CornerArtwork from "./features/website-design/CornerArtwork";
 
+function computeDaysLeft(dateStr) {
+  if (!dateStr) return null;
+  const target = new Date(dateStr);
+  if (Number.isNaN(target.getTime())) return null;
+  const diff = Math.ceil((target.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  return diff;
+}
+
 export default function PublicWeddingPage() {
   const { slug } = useParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [siteData, setSiteData] = useState(null);
+
+  const [unlocked, setUnlocked] = useState(false);
+  const [pwdInput, setPwdInput] = useState("");
+  const [pwdError, setPwdError] = useState("");
+  const [verifyingPwd, setVerifyingPwd] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -35,6 +58,26 @@ export default function PublicWeddingPage() {
       active = false;
     };
   }, [slug]);
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    if (!pwdInput.trim()) {
+      setPwdError("Vui lòng nhập mật khẩu sự kiện.");
+      return;
+    }
+    setPwdError("");
+    setVerifyingPwd(true);
+    try {
+      await weddingApi.verifyPublicSitePassword(slug, pwdInput.trim());
+      setUnlocked(true);
+    } catch (err) {
+      setPwdError(
+        err?.response?.data?.message || "Mật khẩu sự kiện không chính xác."
+      );
+    } finally {
+      setVerifyingPwd(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -64,8 +107,71 @@ export default function PublicWeddingPage() {
 
   const { wedding, features } = siteData;
   const webConfig = features?.website_config || {};
+  const rsvpConfig = features?.rsvp_config || {};
   const travelConfig = features?.travel_config || {};
   const registryConfig = features?.registry_config || {};
+
+  const coupleName =
+    wedding.title ||
+    [wedding.groom_name, wedding.bride_name].filter(Boolean).join(" & ") ||
+    "EverWed";
+
+  // Unpublished site gate
+  if (wedding.status === "draft") {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-3 shadow-sm">
+          <Heart className="w-8 h-8 text-rose-500 mx-auto" />
+          <h1 className="text-xl font-bold text-[#1F1A17]">{coupleName}</h1>
+          <p className="text-xs text-stone-600 leading-relaxed">
+            Website cưới đang trong quá trình chuẩn bị và chưa được xuất bản công khai. Vui lòng quay lại sau nhé!
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Site password gate
+  if (webConfig.passwordProtectSite && webConfig.hasEventPassword && !unlocked) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+        <form
+          onSubmit={handleUnlock}
+          className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-4 shadow-sm"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#3B52DE]">
+            <Lock size={22} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-[#1F1A17]">{coupleName}</h1>
+            <p className="mt-1 text-xs text-stone-500">
+              Sự kiện này được bảo vệ bằng mật khẩu. Vui lòng nhập mật khẩu từ thiệp mời.
+            </p>
+          </div>
+          {pwdError && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+              {pwdError}
+            </div>
+          )}
+          <input
+            type="password"
+            value={pwdInput}
+            onChange={(e) => setPwdInput(e.target.value)}
+            placeholder="Nhập mật khẩu sự kiện..."
+            className="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#3B52DE]"
+            autoFocus
+          />
+          <button
+            type="submit"
+            disabled={verifyingPwd}
+            className="w-full rounded-full bg-[#3B52DE] py-2.5 text-xs font-semibold text-white hover:bg-[#2F43C2] disabled:opacity-60 cursor-pointer"
+          >
+            {verifyingPwd ? "Đang xác thực..." : "Mở Website cưới"}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   const theme =
     COLOR_THEMES.find((t) => t.id === webConfig.themeId) || COLOR_THEMES[0];
@@ -75,14 +181,17 @@ export default function PublicWeddingPage() {
     webConfig.customCoverUrl ||
     (COVER_IMAGES.find((c) => c.id === webConfig.coverId) || COVER_IMAGES[1]).src;
 
-  const coupleName =
-    wedding.title ||
-    [wedding.groom_name, wedding.bride_name].filter(Boolean).join(" & ") ||
-    "EverWed";
+  const hideDate =
+    webConfig.dateDisplayMode === "hidden" ||
+    (webConfig.passwordProtectDate && !unlocked && webConfig.hasEventPassword);
+  const hideLocation =
+    webConfig.passwordProtectLocation && !unlocked && webConfig.hasEventPassword;
+
   const displayDate = wedding.wedding_date
     ? new Date(wedding.wedding_date).toLocaleDateString("vi-VN")
     : "Đang cập nhật";
   const displayVenue = wedding.venue_name || "Đang cập nhật địa điểm";
+  const daysLeft = computeDaysLeft(wedding.wedding_date);
 
   const pages = Array.isArray(webConfig.pages) ? webConfig.pages : [];
   const visiblePages = pages.filter((p) => p.visible !== false);
@@ -111,6 +220,20 @@ export default function PublicWeddingPage() {
           flip
         />
 
+        {/* Announcement Banner */}
+        {webConfig.announcementEnabled &&
+          (webConfig.announcementTitle || webConfig.announcementMessage) && (
+            <div className="bg-[#1F1A17] text-white px-5 py-3 text-center text-xs">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-amber-200">
+                <Megaphone size={13} />
+                <span>{webConfig.announcementTitle || "Thông báo quan trọng"}</span>
+              </div>
+              {webConfig.announcementMessage && (
+                <p className="mt-0.5 text-stone-200">{webConfig.announcementMessage}</p>
+              )}
+            </div>
+          )}
+
         {/* Hero */}
         <div className="relative">
           <img
@@ -123,27 +246,51 @@ export default function PublicWeddingPage() {
               TRÂN TRỌNG BÁO TIN LỄ THÀNH HÔN
             </p>
             <h1 className="text-3xl sm:text-5xl font-bold">{coupleName}</h1>
-            <div className="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm opacity-80">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar size={14} />
-                {displayDate}
-              </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin size={14} />
-                {displayVenue}
-              </span>
-            </div>
+
+            {(!hideDate || !hideLocation) && (
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm opacity-80">
+                {!hideDate && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar size={14} />
+                    {displayDate}
+                  </span>
+                )}
+                {!hideDate && !hideLocation && <span>•</span>}
+                {!hideLocation && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin size={14} />
+                    {displayVenue}
+                    {wedding.venue_address ? ` — ${wedding.venue_address}` : ""}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Countdown pill */}
+            {webConfig.showCountdown !== false && !hideDate && daysLeft !== null && (
+              <div className="pt-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-3.5 py-1 text-xs font-semibold">
+                  <Clock size={13} />
+                  {daysLeft > 0
+                    ? `Còn ${daysLeft} ngày đến lễ thành hôn`
+                    : daysLeft === 0
+                    ? "Hôm nay là ngày trọng đại!"
+                    : "Cảm ơn bạn đã chung vui cùng tụi mình"}
+                </span>
+              </div>
+            )}
 
             <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                to={`/rsvp/${wedding.slug}`}
-                className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-90"
-                style={{ backgroundColor: theme.accent }}
-              >
-                <Heart size={14} />
-                Xác nhận tham dự (RSVP)
-              </Link>
+              {rsvpConfig.isRsvpOpen !== false && (
+                <Link
+                  to={`/rsvp/${wedding.slug}`}
+                  className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition hover:opacity-90"
+                  style={{ backgroundColor: theme.accent }}
+                >
+                  <Heart size={14} />
+                  Xác nhận tham dự (RSVP)
+                </Link>
+              )}
               <Link
                 to={`/contact/${wedding.slug}`}
                 className="inline-flex items-center gap-2 rounded-full border border-current/25 px-5 py-2.5 text-xs sm:text-sm font-semibold transition hover:bg-black/5"
@@ -170,6 +317,12 @@ export default function PublicWeddingPage() {
               <BedDouble size={20} />
               Lưu trú &amp; Khách sạn
             </h2>
+            {travelConfig.showGroupCodeBanner !== false &&
+              travelConfig.groupCodeText && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-center text-xs font-medium text-amber-900">
+                  {travelConfig.groupCodeText}
+                </div>
+              )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {travelConfig.hotels.map((h, idx) => (
                 <div
@@ -190,29 +343,35 @@ export default function PublicWeddingPage() {
           </div>
         )}
 
-        {/* Registry if configured */}
-        {Array.isArray(registryConfig.gifts) && registryConfig.gifts.length > 0 && (
-          <div className="border-t border-black/10 px-6 sm:px-10 py-8 space-y-4">
-            <h2 className="text-2xl font-semibold text-center inline-flex items-center justify-center gap-2 w-full">
-              <Gift size={20} />
-              Quà mừng
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {registryConfig.gifts.map((g, idx) => (
-                <div
-                  key={g.id || idx}
-                  className="rounded-2xl bg-white/75 border border-black/10 p-4 space-y-1 text-left"
-                >
-                  <p className="font-semibold text-sm">{g.title}</p>
-                  {g.category && <p className="text-xs opacity-70">{g.category}</p>}
-                  {g.target && <p className="text-xs font-medium">{g.target}</p>}
-                </div>
-              ))}
+        {/* Registry if configured & enabled */}
+        {registryConfig.showRegistry !== false &&
+          Array.isArray(registryConfig.gifts) &&
+          registryConfig.gifts.length > 0 && (
+            <div className="border-t border-black/10 px-6 sm:px-10 py-8 space-y-4">
+              <h2 className="text-2xl font-semibold text-center inline-flex items-center justify-center gap-2 w-full">
+                <Gift size={20} />
+                Quà mừng
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {registryConfig.gifts.map((g, idx) => (
+                  <div
+                    key={g.id || idx}
+                    className="rounded-2xl bg-white/75 border border-black/10 p-4 space-y-1 text-left"
+                  >
+                    <p className="font-semibold text-sm">{g.title}</p>
+                    {g.category && (
+                      <p className="text-xs opacity-70">{g.category}</p>
+                    )}
+                    {g.target && (
+                      <p className="text-xs font-medium">{g.target}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Visible pages pills */}
+        {/* Footer */}
         {visiblePages.length > 0 && (
           <div className="border-t border-black/10 px-6 py-6 text-center text-[11px] opacity-65">
             Được tạo với tất cả yêu thương trên EverWeb · {coupleName}

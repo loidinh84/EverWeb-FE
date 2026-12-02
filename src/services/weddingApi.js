@@ -170,6 +170,14 @@ export const weddingApi = {
     return response.data?.data ?? response.data;
   },
 
+  async verifyPublicSitePassword(slug, password) {
+    const response = await api.post(
+      `/weddings/public/site/${slug}/verify-password`,
+      { password }
+    );
+    return response.data?.data ?? response.data;
+  },
+
   async submitPublicRsvp(slug, payload) {
     const response = await api.post(`/weddings/public/rsvp/${slug}`, payload);
     return response.data?.data ?? response.data;

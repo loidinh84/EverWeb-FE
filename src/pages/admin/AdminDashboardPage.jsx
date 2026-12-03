@@ -1,97 +1,99 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity,
-  CheckCircle2,
-  FileText,
-  Flower2,
+  Bot,
+  CreditCard,
+  FileClock,
   Home,
-  KeyRound,
   LayoutDashboard,
   LogOut,
-  Palette,
   RefreshCw,
-  Settings,
-  ShieldCheck,
+  Settings2,
+  ShieldAlert,
   Users,
-  XCircle,
 } from "lucide-react";
 import { useToast } from "../../components/common";
 import {
   ADMIN_ALLOWED_ROLES,
-  ROLE_LABELS,
   ROUTE_PATHS,
 } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import adminApi from "../../services/adminApi";
 import { extractApiError } from "../../services/api";
 import authApi from "../../services/authApi";
-import AiTrainingPanel from "./AiTrainingPanel";
+import AiOpsTab from "./components/AiOpsTab";
+import AuditLogsTab from "./components/AuditLogsTab";
+import MasterDataTab from "./components/MasterDataTab";
+import ModerationTab from "./components/ModerationTab";
+import OrdersTab from "./components/OrdersTab";
+import OverviewTab from "./components/OverviewTab";
+import UsersWeddingsTab from "./components/UsersWeddingsTab";
 
-const RBAC_MATRIX = [
+const NAV_ITEMS = [
   {
-    route: "/, /invitation, /invitation/:token",
-    scope: "Công khai (Public)",
-    guard: "Không yêu cầu đăng nhập",
-    allowed: "Tất cả khách truy cập",
-    tier: "public",
-  },
-  {
-    route: "/login, /register",
-    scope: "Khách chưa đăng nhập",
-    guard: "PublicOnlyRoute",
-    allowed: "Tự chuyển hướng vào workspace nếu đã đăng nhập",
-    tier: "guest",
-  },
-  {
-    route: "/dashboard/*",
-    scope: "Quản trị tiệc cưới",
-    guard: "ProtectedRoute + JWT Bearer",
-    allowed: "Cặp đôi (couple), Quản trị viên (admin)",
-    tier: "couple",
-  },
-  {
-    route: "/admin/*",
-    scope: "Quản trị hệ thống",
-    guard: "ProtectedRoute + BE authorize('admin')",
-    allowed: "Chỉ Quản trị viên (admin)",
-    tier: "admin",
-  },
-];
-
-const SYSTEM_MODULES = [
-  {
-    key: "users",
-    title: "Quản lý tài khoản",
+    id: "overview",
+    label: "Tổng quan",
+    title: "Tổng quan nền tảng",
     description:
-      "Theo dõi danh sách cặp đôi, phân quyền vai trò và trạng thái hoạt động tài khoản.",
+      "Theo dõi tăng trưởng người dùng, tiến độ xác nhận RSVP, doanh thu VietQR và trạng thái vận hành AI.",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "orders",
+    label: "Đơn VietQR",
+    title: "Đối soát & duyệt đơn VietQR",
+    description:
+      "Kiểm tra mã chuyển khoản ngân hàng và kích hoạt gói Pro hoặc VIP cho các cặp đôi.",
+    icon: CreditCard,
+  },
+  {
+    id: "ai-ops",
+    label: "Vận hành AI",
+    title: "Trung tâm vận hành AI",
+    description:
+      "Điều khiển công tắc khẩn cấp Kill-Switch, định mức chi phí LLM, nhật ký Tool Calling và kho tri thức RAG.",
+    icon: Bot,
+  },
+  {
+    id: "users",
+    label: "Tài khoản",
+    title: "Tài khoản & sự kiện cưới",
+    description:
+      "Quản trị vai trò RBAC, trạng thái hoạt động tài khoản và kiểm tra các thiệp cưới đang xuất bản.",
     icon: Users,
-    badge: "RBAC Ready",
   },
   {
-    key: "templates",
-    title: "Kho mẫu thiệp cưới",
+    id: "moderation",
+    label: "Kiểm duyệt",
+    title: "Kiểm duyệt ảnh & hộp thư phản hồi",
     description:
-      "Kiểm duyệt cấu hình bố cục mẫu thiệp số và trạng thái phát hành toàn hệ thống.",
-    icon: Palette,
-    badge: "Catalog",
+      "Xử lý ảnh khách mời bị báo cáo vi phạm và theo dõi góp ý gửi về từ các cặp đôi.",
+    icon: ShieldAlert,
   },
   {
-    key: "settings",
-    title: "Cấu hình hệ thống",
+    id: "audit",
+    label: "Nhật ký",
+    title: "Nhật ký hệ thống (Audit Logs)",
     description:
-      "Thiết lập tham số vận hành nền tảng, prompt trợ lý AI và giới hạn dịch vụ.",
-    icon: Settings,
-    badge: "Core Config",
+      "Tra cứu lịch sử thay đổi phân quyền, duyệt giao dịch, kiểm duyệt nội dung và đối chiếu dữ liệu trước/sau.",
+    icon: FileClock,
   },
   {
-    key: "audit",
-    title: "Nhật ký Audit",
+    id: "master-data",
+    label: "Cấu hình",
+    title: "Dữ liệu nền & cấu hình hệ thống",
     description:
-      "Giám sát truy cập trái phép, thay đổi phân quyền và thao tác nhạy cảm trên hệ thống.",
-    icon: FileText,
-    badge: "Security",
+      "Quản trị kho mẫu thiệp cưới, khung ngân sách gợi ý, bộ mẫu checklist, danh mục dịch vụ và tham số toàn cục.",
+    icon: Settings2,
   },
 ];
+
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AD";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function AdminDashboardPage() {
   const { user, logout } = useAuth();
@@ -99,11 +101,30 @@ export default function AdminDashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [activeTab, setActiveTab] = useState("overview");
+  const [overviewData, setOverviewData] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+
   const [verification, setVerification] = useState({
     status: "checking",
-    message: "Đang đối chiếu quyền với /api/auth/admin-only...",
     verifiedEmail: "",
   });
+
+  const loadOverview = useCallback(async () => {
+    setOverviewLoading(true);
+    try {
+      const data = await adminApi.getOverview();
+      setOverviewData(data);
+    } catch (err) {
+      if (err?.response?.status !== 403) {
+        toast.error(
+          extractApiError(err, "Không thể tải dữ liệu tổng quan hệ thống.").message
+        );
+      }
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, [toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,9 +135,9 @@ export default function AdminDashboardPage() {
         if (cancelled) return;
         setVerification({
           status: "verified",
-          message: "BE xác nhận JWT hợp lệ & vai trò Quản trị viên.",
           verifiedEmail: data?.user?.email || user?.email || "",
         });
+        loadOverview();
       })
       .catch((error) => {
         if (cancelled) return;
@@ -134,356 +155,252 @@ export default function AdminDashboardPage() {
         }
         const parsed = extractApiError(
           error,
-          "Không thể kiểm tra endpoint /api/auth/admin-only."
+          "Không thể kiểm tra quyền quản trị với máy chủ."
         );
         setVerification({
           status: "error",
-          message: parsed.message,
           verifiedEmail: "",
         });
+        toast.error(parsed.message);
+        setOverviewLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [navigate, location, user?.email, user?.role]);
-
-  const handleManualReverify = async () => {
-    setVerification({
-      status: "checking",
-      message: "Đang kiểm tra lại phân quyền với máy chủ...",
-      verifiedEmail: verification.verifiedEmail,
-    });
-    try {
-      const data = await authApi.checkAdminAccess();
-      setVerification({
-        status: "verified",
-        message: "BE xác nhận JWT hợp lệ & vai trò Quản trị viên.",
-        verifiedEmail: data?.user?.email || user?.email || "",
-      });
-      toast.success("Xác thực quyền Admin với Backend thành công.");
-    } catch (error) {
-      const status = error?.response?.status;
-      if (status === 403) {
-        navigate(ROUTE_PATHS.UNAUTHORIZED, {
-          replace: true,
-          state: {
-            from: location,
-            requiredRoles: ADMIN_ALLOWED_ROLES,
-            currentRole: user?.role || null,
-          },
-        });
-        return;
-      }
-      const parsed = extractApiError(
-        error,
-        "Không thể kiểm tra endpoint /api/auth/admin-only."
-      );
-      setVerification({
-        status: "error",
-        message: parsed.message,
-        verifiedEmail: "",
-      });
-      toast.error(parsed.message);
-    }
-  };
+  }, [navigate, location, user?.email, user?.role, loadOverview, toast]);
 
   const handleLogout = () => {
     logout();
     navigate(ROUTE_PATHS.LOGIN, { replace: true });
   };
 
-  const kpis = [
-    {
-      label: "Trạng thái bảo vệ tuyến",
-      value: "Đang bật · RBAC",
-      sub: "Chặn khách & tài khoản sai vai trò",
-      icon: ShieldCheck,
-    },
-    {
-      label: "Vai trò hiện tại",
-      value: ROLE_LABELS[user?.role] || user?.role || "Quản trị viên",
-      sub: user?.email || "Tài khoản hệ thống",
-      icon: KeyRound,
-    },
-    {
-      label: "Xác thực BE /admin-only",
-      value:
-        verification.status === "verified"
-          ? "Hợp lệ (200)"
-          : verification.status === "checking"
-            ? "Đang kiểm tra..."
-            : "Lỗi xác thực",
-      sub: verification.message,
-      icon: Activity,
-    },
-    {
-      label: "Nhóm quyền hoạt động",
-      value: "2 vai trò",
-      sub: "Quản trị viên (admin) · Cặp đôi (couple)",
-      icon: Users,
-    },
-  ];
+  const currentNav =
+    NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
+  const pendingOrdersCount = overviewData?.kpis?.pendingOrders || 0;
+  const openModerationCount =
+    (overviewData?.kpis?.openPhotoReports || 0) +
+    (overviewData?.kpis?.openFeedbacks || 0);
+  const aiDisabled = overviewData?.systemStatus?.aiChatbotEnabled === false;
 
   return (
-    <div className="min-h-screen bg-[#F6F2EA] text-[#2C2117]">
-      {/* Top Admin Header */}
-      <header className="sticky top-0 z-20 border-b border-[#EAE3D8] bg-[#FCFBF8]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2F241D] text-[#C5A059] shadow-xs">
-              <Flower2 size={18} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-xl font-semibold text-[#2C2117]">
-                  EverWeb Admin
-                </span>
-                <span className="rounded-full bg-[#2F241D] px-2.5 py-0.5 text-[10px] font-semibold text-[#E8CD94]">
-                  {ROLE_LABELS[user?.role] || "Quản trị viên"}
-                </span>
-              </div>
-              <p className="hidden text-[11px] text-[#8C7A68] sm:block">
-                Trung tâm phân quyền & điều hành nền tảng
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
+    <div className="min-h-screen bg-[#F7F5F2] text-[#1F1A17] flex flex-col antialiased">
+      {/* Top Navigation Bar — Fixed Height, Crisp Hairline, Equal Content Edges */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#E7E1D8]">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Left: Brand Identity */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => navigate(ROUTE_PATHS.DASHBOARD_DEFAULT)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD5C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#2C2117] transition hover:border-[#C5A059]"
+              onClick={() => setActiveTab("overview")}
+              className="flex items-center gap-2.5 cursor-pointer group"
             >
-              <LayoutDashboard size={14} className="text-[#A67C37]" />
-              <span className="hidden sm:inline">Không gian Cặp đôi</span>
-              <span className="sm:hidden">Dashboard</span>
+              <span className="font-display italic font-bold text-2xl tracking-tight text-[#1F1A17]">
+                .EverWeb
+              </span>
+              <span className="h-4 w-px bg-[#DFD8CE]" />
+              <span className="text-[13px] font-medium text-[#7A6F66] group-hover:text-[#1F1A17] transition-colors">
+                Quản trị
+              </span>
             </button>
+          </div>
+
+          {/* Center: Desktop Primary Top Nav (2px bottom active indicator) */}
+          <nav
+            aria-label="Điều hướng quản trị"
+            className="hidden xl:flex items-center h-full gap-0.5"
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative h-full inline-flex items-center gap-2 px-3.5 text-[14px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? "text-[#1F1A17]"
+                      : "text-[#6E645C] hover:text-[#1F1A17]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2 : 1.75} />
+                  <span>{item.label}</span>
+
+                  {item.id === "orders" && pendingOrdersCount > 0 && (
+                    <span className="font-mono-num text-[12px] leading-none px-1.5 py-0.5 rounded-full bg-[#9F584A] text-white font-medium">
+                      {pendingOrdersCount}
+                    </span>
+                  )}
+
+                  {item.id === "moderation" && openModerationCount > 0 && (
+                    <span className="font-mono-num text-[12px] leading-none px-1.5 py-0.5 rounded-full bg-[#9F584A] text-white font-medium">
+                      {openModerationCount}
+                    </span>
+                  )}
+
+                  {item.id === "ai-ops" && (
+                    <span
+                      title={aiDisabled ? "AI đang tạm tắt" : "AI đang hoạt động"}
+                      className={`w-2 h-2 rounded-full ${
+                        aiDisabled ? "bg-rose-500" : "bg-[#2F6F52]"
+                      }`}
+                    />
+                  )}
+
+                  {isActive && (
+                    <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#1F1A17] rounded-t-full" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right: Live Verification + Profile + Utilities */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F7F5F2] border border-[#E7E1D8] text-[13px] text-[#5C534C]"
+              title={verification.verifiedEmail || user?.email}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  verification.status === "verified"
+                    ? "bg-[#2F6F52]"
+                    : verification.status === "error"
+                    ? "bg-rose-500"
+                    : "bg-amber-500"
+                }`}
+              />
+              <span className="max-w-[140px] truncate font-medium text-[#1F1A17]">
+                {user?.full_name || "Admin"}
+              </span>
+            </div>
+
+            <div className="xl:hidden w-8 h-8 rounded-full bg-[#1F1A17] text-[#FAF8F5] text-xs font-semibold flex items-center justify-center">
+              {getInitials(user?.full_name || "Admin")}
+            </div>
 
             <button
               type="button"
               onClick={() => navigate(ROUTE_PATHS.HOME)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD5C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#2C2117] transition hover:border-[#C5A059]"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-[#5C534C] hover:text-[#1F1A17] hover:bg-[#F4F0EA] transition-colors cursor-pointer"
+              title="Về trang chủ"
             >
-              <Home size={14} className="text-[#7D6D5E]" />
+              <Home className="w-4 h-4" />
               <span className="hidden sm:inline">Trang chủ</span>
             </button>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F241D] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700"
+              className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-[#6E645C] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+              title="Đăng xuất"
             >
-              <LogOut size={14} />
-              <span className="hidden sm:inline">Đăng xuất</span>
+              <LogOut className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Horizontal Tab Strip */}
+        <div className="xl:hidden border-t border-[#EFEAE2] bg-white overflow-x-auto">
+          <div className="flex items-center px-4 gap-1 min-w-max">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-3 text-[13px] font-medium whitespace-nowrap transition-colors ${
+                    isActive ? "text-[#1F1A17]" : "text-[#6E645C]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                  {item.id === "orders" && pendingOrdersCount > 0 && (
+                    <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full bg-[#9F584A] text-white">
+                      {pendingOrdersCount}
+                    </span>
+                  )}
+                  {item.id === "moderation" && openModerationCount > 0 && (
+                    <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full bg-[#9F584A] text-white">
+                      {openModerationCount}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#1F1A17]" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-6 lg:px-8">
-        {/* Hero Banner + Backend Verification Status */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#EAE3D8] bg-[#2F241D] p-6 text-[#EDE4D6] shadow-sm sm:flex-row sm:items-center sm:p-7">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold tracking-wider text-[#E8CD94] uppercase">
-              Khu vực bảo mật cấp Quản trị viên
-            </p>
-            <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">
-              Xin chào, {user?.full_name || user?.email}
+      {/* Main Content Area — Strict Equal Left/Right Edges */}
+      <main className="flex-1 w-full max-w-[1320px] mx-auto px-5 sm:px-8 py-8 sm:py-10">
+        {/* Editorial Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-3xl sm:text-[40px] font-semibold tracking-tight leading-[1.12] text-[#1F1A17]">
+              {currentNav.title}
             </h1>
-            <p className="text-xs text-[#CBBBA8]">
-              Tuyến{" "}
-              <code className="font-mono-num rounded bg-white/10 px-1.5 py-0.5 text-[#E8CD94]">
-                /admin/*
-              </code>{" "}
-              được bảo vệ đồng thời bởi FE Route Guard và Backend Middleware{" "}
-              <code className="font-mono-num rounded bg-white/10 px-1.5 py-0.5 text-[#E8CD94]">
-                authorize(&quot;admin&quot;)
-              </code>
-              .
+            <p className="mt-2 text-[15px] text-[#5C534C] leading-relaxed">
+              {currentNav.description}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                verification.status === "verified"
-                  ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
-                  : verification.status === "checking"
-                    ? "border-amber-400/30 bg-amber-500/15 text-amber-200"
-                    : "border-rose-400/30 bg-rose-500/15 text-rose-200"
-              }`}
-            >
-              {verification.status === "verified" ? (
-                <CheckCircle2 size={15} />
-              ) : verification.status === "error" ? (
-                <XCircle size={15} />
-              ) : (
-                <RefreshCw size={15} className="animate-spin" />
-              )}
-              <span>
-                {verification.status === "verified"
-                  ? "BE Admin Guard: Đã xác thực"
-                  : verification.status === "checking"
-                    ? "Đang kiểm tra BE..."
-                    : "Không kết nối được BE Guard"}
-              </span>
-            </div>
-
+          <div className="flex items-center gap-2.5 self-start sm:self-end shrink-0">
             <button
               type="button"
-              onClick={handleManualReverify}
-              disabled={verification.status === "checking"}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C5A059] px-3.5 py-2 text-xs font-semibold text-[#2F241D] transition hover:bg-[#D5B26B] disabled:opacity-60"
+              onClick={loadOverview}
+              disabled={overviewLoading}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-[14px] font-medium bg-white border border-[#DED7CD] text-[#1F1A17] hover:bg-[#FAF8F5] hover:border-[#C9BFB2] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw
-                size={13}
-                className={
-                  verification.status === "checking" ? "animate-spin" : ""
-                }
+                className={`w-4 h-4 text-[#6E645C] ${
+                  overviewLoading ? "animate-spin" : ""
+                }`}
               />
-              <span>Kiểm tra lại quyền</span>
+              <span>Làm mới dữ liệu</span>
             </button>
           </div>
-        </section>
+        </div>
 
-        {/* 4 KPI Cards */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {kpis.map(({ label, value, sub, icon: Icon }) => (
-            <div
-              key={label}
-              className="flex items-start justify-between rounded-xl border border-[#E6DFD3] bg-white px-5 py-4"
-            >
-              <div className="min-w-0 pr-2">
-                <p className="text-xs font-medium text-[#8C7A68]">{label}</p>
-                <p className="mt-1.5 truncate text-lg font-bold tracking-tight text-[#2C2117]">
-                  {value}
-                </p>
-                <p className="mt-0.5 truncate text-[11px] text-[#9C8B7A]">
-                  {sub}
-                </p>
-              </div>
-              <Icon size={18} className="mt-0.5 shrink-0 text-[#B8A590]" />
-            </div>
-          ))}
-        </section>
-
-        {/* RBAC Route Matrix */}
-        <section className="rounded-2xl border border-[#EAE3D8] bg-white p-6 shadow-xs">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-[#2C2117]">
-                Ma trận Phân quyền Route (RBAC)
-              </h2>
-              <p className="mt-0.5 text-xs text-[#8C7A68]">
-                Quy tắc bảo vệ các tuyến đường trên ứng dụng EverWeb Frontend
-              </p>
-            </div>
-            <span className="rounded-full border border-[#EAE3D8] bg-[#FBF5EA] px-3 py-1 text-[11px] font-semibold text-[#7A5622]">
-              Fail-closed Authentication
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#EAE3D8] text-[11px] font-semibold tracking-wider text-[#8C7A68] uppercase">
-                  <th className="py-3 pr-4">Đường dẫn (Route)</th>
-                  <th className="px-4 py-3">Phân khu</th>
-                  <th className="px-4 py-3">Lớp bảo vệ</th>
-                  <th className="py-3 pl-4">Vai trò được phép</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F3ECE1]">
-                {RBAC_MATRIX.map((row) => (
-                  <tr key={row.route} className="hover:bg-[#FCFBF8]">
-                    <td className="py-3.5 pr-4">
-                      <code className="font-mono-num rounded bg-[#F6F2EA] px-2 py-1 font-semibold text-[#2C2117]">
-                        {row.route}
-                      </code>
-                    </td>
-                    <td className="px-4 py-3.5 font-medium text-[#2C2117]">
-                      {row.scope}
-                    </td>
-                    <td className="px-4 py-3.5 text-[#6D5B4B]">{row.guard}</td>
-                    <td className="py-3.5 pl-4">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          row.tier === "admin"
-                            ? "bg-[#2F241D] text-[#E8CD94]"
-                            : row.tier === "couple"
-                              ? "bg-[#EFE6D6] text-[#7A5622]"
-                              : row.tier === "guest"
-                                ? "bg-sky-50 text-sky-700"
-                                : "bg-emerald-50 text-emerald-700"
-                        }`}
-                      >
-                        {row.allowed}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* System Modules */}
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {SYSTEM_MODULES.map(
-            ({ key, title, description, icon: Icon, badge }) => (
-              <div
-                key={key}
-                className="flex flex-col justify-between rounded-2xl border border-[#EAE3D8] bg-white p-6 transition hover:border-[#C5A059]/60"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF5EA] text-[#A67C37]">
-                      <Icon size={20} />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-bold text-[#2C2117]">
-                        {title}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#7D6D5E]">
-                        {description}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-[#EAE3D8] bg-[#FCFBF8] px-2.5 py-0.5 text-[10px] font-semibold text-[#8C7A68]">
-                    {badge}
-                  </span>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-[#F3ECE1] pt-3.5">
-                  <span className="text-[11px] text-[#9C8B7A]">
-                    Phạm vi truy cập: Chỉ Quản trị viên
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (key === "settings") {
-                        document
-                          .getElementById("ai-training-center")
-                          ?.scrollIntoView({ behavior: "smooth" });
-                        return;
-                      }
-                      toast.info(
-                        `Module "${title}" đang sẵn sàng kết nối API quản trị chi tiết.`
-                      );
-                    }}
-                    className="text-xs font-semibold text-[#A67C37] transition hover:text-[#7A5622]"
-                  >
-                    {key === "settings" ? "Mở trung tâm AI" : "Xem chi tiết"}
-                  </button>
-                </div>
-              </div>
-            )
+        {/* Active View */}
+        <div className="ew-fade-in">
+          {activeTab === "overview" && (
+            <OverviewTab
+              data={overviewData}
+              loading={overviewLoading}
+              onNavigateTab={setActiveTab}
+            />
           )}
-        </section>
 
-        {/* Trung tâm Huấn luyện EverWeb AI */}
-        <AiTrainingPanel />
+          {activeTab === "orders" && (
+            <OrdersTab onOrderChanged={loadOverview} />
+          )}
+
+          {activeTab === "ai-ops" && (
+            <AiOpsTab onAiSettingsChanged={loadOverview} />
+          )}
+
+          {activeTab === "users" && (
+            <UsersWeddingsTab onDataChanged={loadOverview} />
+          )}
+
+          {activeTab === "moderation" && (
+            <ModerationTab onModerationChanged={loadOverview} />
+          )}
+
+          {activeTab === "audit" && <AuditLogsTab />}
+
+          {activeTab === "master-data" && (
+            <MasterDataTab onSettingsChanged={loadOverview} />
+          )}
+        </div>
       </main>
     </div>
   );

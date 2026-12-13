@@ -367,7 +367,7 @@ export default function PhotoMomentsPage() {
 
             <div className="rounded-2xl border border-stone-200 bg-white p-3.5 text-xs space-y-1">
               <span className="font-semibold text-[#1F1A17] flex items-center gap-1.5">
-                <Sparkles size={14} className="text-amber-500" /> Đặc quyền tiệc cưới WithJoy:
+                <Sparkles size={14} className="text-amber-500" /> Đặc quyền tiệc cưới EverWeb:
               </span>
               <p className="text-[11px] text-stone-500 leading-relaxed">
                 Ảnh do khách chụp tại bàn tiệc sẽ tự động hiển thị mượt mà trên màn hình LED chính của sân khấu khi bạn bật chế độ Live Slideshow.

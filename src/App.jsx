@@ -37,6 +37,7 @@ const MessagingPage = lazy(() => import("./pages/features/MessagingPage"));
 const TravelPage = lazy(() => import("./pages/features/TravelPage"));
 const InvitationsStudioPage = lazy(() => import("./pages/features/InvitationsStudioPage"));
 const RegistryPage = lazy(() => import("./pages/features/RegistryPage"));
+const BudgetPage = lazy(() => import("./pages/features/BudgetPage"));
 const ScheduleEditorPage = lazy(() => import("./pages/features/ScheduleEditorPage"));
 const GuestListPage = lazy(() => import("./pages/features/GuestListPage"));
 const SeatingChartPage = lazy(() => import("./pages/features/SeatingChartPage"));
@@ -151,6 +152,7 @@ function App() {
             element={<InvitationsStudioPage />}
           />
           <Route path={ROUTE_PATHS.REGISTRY} element={<RegistryPage />} />
+          <Route path={ROUTE_PATHS.BUDGET} element={<BudgetPage />} />
           <Route
             path={ROUTE_PATHS.SCHEDULE_EDITOR}
             element={<ScheduleEditorPage />}

@@ -65,9 +65,10 @@ const FEATURE_TILES = [
     bg: "bg-gradient-to-br from-rose-500 to-pink-600 text-white",
     route: ROUTE_PATHS.REGISTRY,
     subItems: [
-      { label: "Quản lý Quà mừng", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ mừng cưới & VietQR", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ cưới & Ngân sách", route: ROUTE_PATHS.REGISTRY },
+      { label: "Quản lý Quà mừng", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "manage" } },
+      { label: "Quỹ mừng cưới & VietQR", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "shop", openQr: true } },
+      { label: "Ngân sách & Note chi tiêu", route: ROUTE_PATHS.BUDGET },
+      { label: "Theo dõi & Cảm ơn", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "track" } },
     ],
   },
   {
@@ -78,8 +79,8 @@ const FEATURE_TILES = [
     bg: "bg-gradient-to-br from-pink-400 to-rose-500 text-white",
     route: ROUTE_PATHS.TRAVEL,
     subItems: [
-      { label: "Khách sạn đề xuất", route: ROUTE_PATHS.TRAVEL },
-      { label: "Hướng dẫn di chuyển", route: ROUTE_PATHS.TRAVEL },
+      { label: "Khách sạn đề xuất", route: ROUTE_PATHS.TRAVEL, state: { initialTab: "hotels" } },
+      { label: "Hướng dẫn di chuyển", route: ROUTE_PATHS.TRAVEL, state: { initialTab: "shuttles" } },
     ],
   },
   {
@@ -148,8 +149,8 @@ const FEATURE_TILES = [
     bg: "bg-gradient-to-br from-orange-400 to-amber-500 text-white",
     route: ROUTE_PATHS.RSVP_BUILDER,
     subItems: [
-      { label: "Câu hỏi RSVP", route: ROUTE_PATHS.RSVP_BUILDER },
-      { label: "Phản hồi khách mời", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Câu hỏi RSVP", route: ROUTE_PATHS.RSVP_BUILDER, state: { initialTab: "questions" } },
+      { label: "Phản hồi khách mời", route: ROUTE_PATHS.RSVP_BUILDER, state: { initialTab: "responses" } },
       { label: "Gửi nhắc RSVP", route: ROUTE_PATHS.MESSAGING },
     ],
   },
@@ -195,6 +196,7 @@ export default function EventHubPage() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isEventsModalOpen, setIsEventsModalOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [allWeddings, setAllWeddings] = useState([]);
   const [hubFeatures, setHubFeatures] = useState(null);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
@@ -423,7 +425,7 @@ export default function EventHubPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard?.writeText(`https://${publicUrl}`);
+                    navigator.clipboard?.writeText(publicUrl);
                     toast.success(`Đã sao chép link: ${publicUrl}`);
                   }}
                   title="Chia sẻ / Sao chép link"
@@ -531,7 +533,7 @@ export default function EventHubPage() {
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        toast.info("Hỗ trợ trực tuyến: support@everweb.vn");
+                        setIsHelpModalOpen(true);
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
@@ -542,7 +544,7 @@ export default function EventHubPage() {
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        toast.info("Hướng dẫn sử dụng đang được cập nhật");
+                        setIsHelpModalOpen(true);
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
@@ -1053,6 +1055,61 @@ export default function EventHubPage() {
         onClose={() => setIsAccountModalOpen(false)}
         wedding={wedding}
       />
+
+      {/* Help & Support Modal */}
+      <Modal
+        isOpen={isHelpModalOpen}
+        onClose={() => setIsHelpModalOpen(false)}
+        title="Trợ giúp & Hỗ trợ EverWeb"
+        size="md"
+      >
+        <div className="space-y-4 text-xs text-stone-600">
+          <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 space-y-2">
+            <p className="font-bold text-[#1F1A17]">Hướng dẫn nhanh 4 bước</p>
+            <ol className="list-decimal pl-4 space-y-1">
+              <li>Vào <b>Website</b> &amp; <b>Thiệp mời</b> để chọn giao diện, ảnh cưới và xuất bản link.</li>
+              <li>Vào <b>Khách mời</b> hoặc <b>Thu thập liên hệ</b> để nhập danh sách hai họ.</li>
+              <li>Vào <b>Nhắn tin</b> để gửi Email thiệp mời kèm link xác nhận <b>RSVP</b>.</li>
+              <li>Vào <b>Cài đặt sự kiện</b> để đặt mật khẩu, hạn chót RSVP hoặc mời cộng tác viên.</li>
+            </ol>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white px-4 py-3">
+            <div>
+              <p className="font-semibold text-[#1F1A17]">Email hỗ trợ kỹ thuật</p>
+              <p className="text-stone-500">support@everweb.vn</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText("support@everweb.vn");
+                toast.success("Đã sao chép email support@everweb.vn");
+              }}
+              className="rounded-xl border border-stone-200 px-3 py-1.5 font-semibold text-[#1F1A17] hover:border-[#3B52DE]"
+            >
+              Sao chép
+            </button>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsHelpModalOpen(false);
+                setIsFeedbackOpen(true);
+              }}
+              className="rounded-xl border border-stone-200 px-4 py-2 font-semibold text-[#1F1A17] hover:border-[#3B52DE]"
+            >
+              Gửi yêu cầu / Góp ý
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsHelpModalOpen(false)}
+              className="rounded-xl bg-[#1F1A17] px-5 py-2 font-semibold text-white hover:bg-stone-800"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      </Modal>
 
     </div>
   );

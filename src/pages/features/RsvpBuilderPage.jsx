@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
   Copy,
@@ -52,7 +52,8 @@ export default function RsvpBuilderPage() {
     }
   );
 
-  const [activeTab, setActiveTab] = useState("questions"); // questions | responses | catering | settings
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(location.state?.initialTab || "questions"); // questions | responses | catering | settings
   const [responseSearch, setResponseSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | attending | declined
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);

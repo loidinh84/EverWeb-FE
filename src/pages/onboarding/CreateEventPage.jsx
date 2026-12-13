@@ -133,8 +133,8 @@ export default function CreateEventPage() {
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#EAE3DB] bg-white/95 px-6 sm:px-10 backdrop-blur-md">
         <button
           type="button"
-          onClick={() => navigate(-1)}
-          title="Quay lại trang trước"
+          onClick={() => navigate(ROUTE_PATHS.HOME)}
+          title="Về trang chủ Landing"
           className="flex cursor-pointer items-center gap-2.5 transition hover:opacity-80"
         >
           <img

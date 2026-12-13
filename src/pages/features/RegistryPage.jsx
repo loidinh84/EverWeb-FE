@@ -16,7 +16,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
@@ -141,13 +141,14 @@ export default function RegistryPage() {
   const hideAddressUntilPurchased =
     registryData.hideAddressUntilPurchased ?? true;
 
-  const [tab, setTab] = useState("shop");
+  const location = useLocation();
+  const [tab, setTab] = useState(location.state?.initialTab || "shop");
   const [department, setDepartment] = useState("Tất cả");
   const [search, setSearch] = useState("");
   const [guestInput, setGuestInput] = useState(String(guestEstimate));
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isNoteOpen, setIsNoteOpen] = useState(false);
-  const [isQrOpen, setIsQrOpen] = useState(false);
+  const [isQrOpen, setIsQrOpen] = useState(Boolean(location.state?.openQr));
   const [isShippingOpen, setIsShippingOpen] = useState(false);
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const [thankTarget, setThankTarget] = useState(null);

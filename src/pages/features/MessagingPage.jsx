@@ -15,6 +15,7 @@ import {
   ChevronDown,
   BookOpen,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { useToast } from "../../components/common";
 import weddingApi from "../../services/weddingApi";
@@ -25,7 +26,7 @@ import { CLOUD_ASSETS } from "../../constants/cloudAssets";
 
 const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
-import { PAPER_DIGITAL_CARDS, QUICK_TEMPLATES } from "./messaging/constants";
+import { QUICK_TEMPLATES } from "./messaging/constants";
 import { getGuests } from "../../services/guestApi";
 import { mapDbGuestsToUi } from "../../utils/guestMapper";
 
@@ -214,22 +215,6 @@ export default function MessagingPage() {
       linkUrl: targetLink,
     }));
     setPreviewTab(template.deliveryMethod === "email" ? "email" : "text");
-    setViewMode("compose");
-  };
-
-  const handleSelectCard = (card) => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    setComposeForm((prev) => ({
-      ...prev,
-      id: `card-${Date.now()}`,
-      deliveryMethod: "both",
-      subject: card.title,
-      headline: card.subtitle,
-      message: `Tụi mình thân gửi bạn ${card.title}. Mọi thông tin chi tiết và lịch trình ngày cưới đã được cập nhật đầy đủ, mời bạn cùng xem nhé!`,
-      buttonText: "Xem chi tiết thiệp cưới",
-      linkUrl: `${origin}/invitation`,
-    }));
-    setPreviewTab("email");
     setViewMode("compose");
   };
 
@@ -1101,6 +1086,11 @@ export default function MessagingPage() {
                     }`}
                   >
                     <span>Đã gửi</span>
+                    {sentMessages.length > 0 && (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
+                        {sentMessages.length}
+                      </span>
+                    )}
                   </button>
                 </nav>
               </div>
@@ -1167,203 +1157,283 @@ export default function MessagingPage() {
         </header>
 
         {/* =========================================================================
-            GIAO DIỆN CHÍNH: VIỆT HÓA TOÀN DIỆN, CĂN ĐỀU 6 CỘT
+            GIAO DIỆN CHÍNH: HIỂN THỊ ĐÚNG THEO TAB ĐANG CHỌN Ở CỘT TRÁI
            ========================================================================= */}
         <main className="flex-1 w-full px-8 lg:px-12 py-8 sm:py-10 space-y-10">
-            {/* 1. KHỐI: Mẫu tin nhắn nhanh (6 CỘT) */}
-            <section className="space-y-4">
-              <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                Mẫu tin nhắn nhanh
-              </h2>
+          {/* TAB 1: TẠO TIN NHẮN */}
+          {activeNav === "create" && (
+            <section className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
+                  Mẫu tin nhắn nhanh
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-stone-500">
+                  Chọn một mẫu có sẵn để soạn nhanh Email hoặc SMS gửi tới danh sách khách mời.
+                </p>
+              </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {QUICK_TEMPLATES.map((tmpl) => {
                   const Icon = tmpl.icon;
                   return (
-                    <div
+                    <button
                       key={tmpl.id}
+                      type="button"
                       onClick={() => handleSelectTemplate(tmpl)}
-                      className="group flex flex-col items-center cursor-pointer select-none"
+                      className="group flex items-center gap-4 rounded-2xl border border-stone-200/90 bg-white p-4 text-left transition-all duration-200 hover:border-stone-400 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
                     >
                       <div
-                        className={`w-full aspect-[4/5] rounded-3xl ${tmpl.cardBg} border border-stone-200/80 flex items-center justify-center transition-all duration-200 group-hover:border-stone-400 group-hover:shadow-md group-hover:-translate-y-1`}
+                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${tmpl.cardBg} border border-stone-200/70 transition-transform duration-200 group-hover:scale-105`}
                       >
-                        <Icon
-                          className={`w-12 h-12 stroke-[1.4] ${tmpl.color} transition-transform duration-300 group-hover:scale-110`}
-                        />
+                        <Icon className={`w-6 h-6 stroke-[1.6] ${tmpl.color}`} />
                       </div>
-                      <div className="w-full text-center mt-2.5 min-h-[36px]">
-                        <p className="text-xs sm:text-sm font-semibold text-[#1F1A17] group-hover:text-black leading-tight">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-[#1F1A17] group-hover:text-[#3B52DE] transition truncate">
                           {tmpl.label}
                         </p>
-                        <p className="text-[11px] text-stone-400 mt-0.5 leading-tight">
+                        <p className="mt-0.5 text-xs text-stone-500 line-clamp-2">
                           {tmpl.vietLabel}
                         </p>
                       </div>
-                    </div>
+                      <ArrowRight
+                        size={16}
+                        className="shrink-0 text-stone-300 group-hover:text-stone-700 group-hover:translate-x-0.5 transition"
+                      />
+                    </button>
                   );
                 })}
               </div>
             </section>
+          )}
 
-            {/* 2. KHỐI: Bản nháp */}
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold tracking-tight text-[#1F1A17]">
-                  Bản nháp
-                </h3>
-                <span className="rounded-full bg-stone-100 border border-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
-                  {drafts.length}
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {drafts.map((d) => (
-                  <div
-                    key={d.id}
-                    onClick={() => handleOpenDraft(d)}
-                    className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-stone-400 hover:shadow-xs transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-600 group-hover:bg-[#1F1A17] group-hover:text-white transition shrink-0">
-                        <Mail size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-stone-900 group-hover:text-[#3B52DE] transition truncate">
-                          {d.title}
-                        </p>
-                        <p className="text-xs text-stone-400 truncate mt-0.5">
-                          {d.recipients} · Tạo ngày {d.createdAt}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-400 group-hover:text-stone-700 transition shrink-0 ml-4">
-                      <span>Chỉnh sửa</span>
-                      <ArrowRight size={14} className="group-hover:translate-x-0.5 transition" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 3. KHỐI: Khám phá Thiệp giấy & Thiệp số (6 CỘT) */}
-            <section className="space-y-4">
+          {/* TAB 2: BẢN NHÁP */}
+          {activeNav === "drafts" && (
+            <section className="space-y-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold tracking-tight text-[#1F1A17]">
-                  Khám phá Thiệp giấy & Thiệp số
-                </h3>
-                <span className="text-xs text-stone-400">
-                  Mẫu thiệp in ấn & thiệp số đồng bộ
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 sm:gap-5">
-                {PAPER_DIGITAL_CARDS.map((card, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => handleSelectCard(card)}
-                    className="group flex flex-col items-center cursor-pointer select-none"
-                  >
-                    <div className="w-full aspect-[4/3] rounded-2xl bg-stone-100 border border-stone-200/80 overflow-hidden shadow-2xs group-hover:shadow-md transition-all duration-300">
-                      <img
-                        src={card.image}
-                        alt={card.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                    <div className="w-full text-center mt-2.5 min-h-[36px]">
-                      <p className="text-xs font-semibold text-[#1F1A17] group-hover:text-black leading-tight">
-                        {card.title}
-                      </p>
-                      <p className="text-[10px] text-stone-400 mt-0.5 leading-tight">
-                        {card.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 4. TAB ĐÃ LÊN LỊCH */}
-            {activeNav === "scheduled" && (
-              <section className="rounded-2xl border border-stone-200 p-6 space-y-4 bg-white animate-in fade-in">
-                <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                  <h3 className="text-base font-bold text-[#1F1A17]">
-                    Tin nhắn đã lên lịch
-                  </h3>
-                  <span className="text-xs text-stone-400">
-                    {scheduledMessages.length} tin
-                  </span>
-                </div>
-                {scheduledMessages.length === 0 ? (
-                  <p className="text-xs text-stone-400 text-center py-4">
-                    Chưa có tin nhắn nào được lên lịch gửi.
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
+                    Bản nháp ({drafts.length})
+                  </h2>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Các tin nhắn đã lưu tạm để bạn tiếp tục chỉnh sửa và gửi cho khách mời.
                   </p>
-                ) : (
-                  <div className="space-y-2">
-                    {scheduledMessages.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex items-center justify-between p-3.5 rounded-xl bg-blue-50/50 border border-blue-200/60"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Clock className="w-4 h-4 text-blue-600" />
-                          <div>
-                            <p className="text-xs font-semibold text-stone-900">
-                              {s.title}
-                            </p>
-                            <p className="text-[11px] text-blue-700">
-                              {s.scheduledFor} · {s.recipients}
-                            </p>
-                          </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposeForm((prev) => ({
+                      ...prev,
+                      id: `msg-${Date.now()}`,
+                      deliveryMethod: "both",
+                      subject: "Thông báo từ tiệc cưới",
+                      message: "",
+                    }));
+                    setViewMode("compose");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1F1A17] px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                >
+                  <Plus size={14} />
+                  Tạo bản nháp mới
+                </button>
+              </div>
+
+              {drafts.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-stone-200 bg-stone-50/70 py-14 text-center space-y-3">
+                  <Mail className="w-8 h-8 text-stone-300 mx-auto" />
+                  <p className="text-sm font-semibold text-stone-700">
+                    Chưa có bản nháp nào
+                  </p>
+                  <p className="text-xs text-stone-400">
+                    Khi bạn bấm &ldquo;Lưu nháp&rdquo; trong trình soạn tin, tin nhắn sẽ xuất hiện tại đây.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {drafts.map((d) => (
+                    <div
+                      key={d.id}
+                      onClick={() => handleOpenDraft(d)}
+                      className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-stone-400 hover:shadow-xs transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-100 text-stone-600 group-hover:bg-[#1F1A17] group-hover:text-white transition shrink-0">
+                          <Mail size={16} />
                         </div>
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-stone-900 group-hover:text-[#3B52DE] transition truncate">
+                            {d.title}
+                          </p>
+                          <p className="text-xs text-stone-400 truncate mt-0.5">
+                            {d.recipients} · Tạo ngày {d.createdAt}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 ml-4">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 group-hover:text-stone-900">
+                          Chỉnh sửa <ArrowRight size={14} />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateDrafts((prev) => prev.filter((item) => item.id !== d.id));
+                            toast.info("Đã xóa bản nháp.");
+                          }}
+                          title="Xóa bản nháp"
+                          className="p-2 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* TAB 3: ĐÃ LÊN LỊCH */}
+          {activeNav === "scheduled" && (
+            <section className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
+                    Tin nhắn đã lên lịch ({scheduledMessages.length})
+                  </h2>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Danh sách tin nhắn &amp; email đã hẹn ngày giờ gửi tới khách mời.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposeForm((prev) => ({
+                      ...prev,
+                      id: `msg-${Date.now()}`,
+                      sendTime: "scheduled",
+                      deliveryMethod: "both",
+                    }));
+                    setViewMode("compose");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1F1A17] px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                >
+                  <Clock size={14} />
+                  Lên lịch tin mới
+                </button>
+              </div>
+
+              {scheduledMessages.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-stone-200 bg-stone-50/70 py-14 text-center space-y-3">
+                  <Clock className="w-8 h-8 text-stone-300 mx-auto" />
+                  <p className="text-sm font-semibold text-stone-700">
+                    Chưa có tin nhắn nào được lên lịch gửi
+                  </p>
+                  <p className="text-xs text-stone-400">
+                    Chọn &ldquo;Lên lịch gửi&rdquo; trong trình soạn tin để hẹn giờ gửi tự động.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {scheduledMessages.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between p-4 rounded-2xl bg-blue-50/50 border border-blue-200/70"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 shrink-0">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-stone-900 truncate">
+                            {s.title}
+                          </p>
+                          <p className="text-xs text-blue-700 mt-0.5">
+                            {s.scheduledFor} · {s.recipients}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 ml-4">
+                        <span className="text-[10px] uppercase font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
                           Đã hẹn giờ
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateScheduled((prev) => prev.filter((item) => item.id !== s.id));
+                            toast.info("Đã hủy lịch gửi tin nhắn.");
+                          }}
+                          title="Hủy lịch gửi"
+                          className="p-2 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
-            {/* 5. TAB ĐÃ GỬI */}
-            {activeNav === "sent" && (
-              <section className="rounded-2xl border border-stone-200 p-6 space-y-4 bg-white animate-in fade-in">
-                <h3 className="text-base font-bold text-[#1F1A17]">
-                  Lịch sử tin nhắn đã gửi
-                </h3>
-                <div className="divide-y divide-stone-100">
+          {/* TAB 4: ĐÃ GỬI */}
+          {activeNav === "sent" && (
+            <section className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
+                    Lịch sử tin nhắn đã gửi ({sentMessages.length})
+                  </h2>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Theo dõi các chiến dịch email &amp; tin nhắn đã gửi đến khách mời.
+                  </p>
+                </div>
+              </div>
+
+              {sentMessages.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-stone-200 bg-stone-50/70 py-14 text-center space-y-3">
+                  <CheckCheck className="w-8 h-8 text-stone-300 mx-auto" />
+                  <p className="text-sm font-semibold text-stone-700">
+                    Chưa có tin nhắn nào được gửi
+                  </p>
+                  <p className="text-xs text-stone-400">
+                    Các email và tin nhắn sau khi gửi thành công sẽ được lưu lịch sử tại đây.
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-stone-200 bg-white divide-y divide-stone-100">
                   {sentMessages.map((sent) => (
                     <div
                       key={sent.id}
-                      className="py-3 flex items-center justify-between"
+                      className="p-4 flex items-center justify-between gap-4"
                     >
-                      <div className="flex items-center gap-3">
-                        <CheckCheck className="w-4 h-4 text-emerald-600" />
-                        <div>
-                          <p className="text-xs font-semibold text-stone-900">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                          <CheckCheck className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-stone-900 truncate">
                             {sent.title}
                           </p>
-                          <p className="text-[11px] text-stone-400">
+                          <p className="text-xs text-stone-400 mt-0.5">
                             Gửi lúc {sent.sentAt} · Đối tượng: {sent.recipients}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 text-xs font-mono">
-                        <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <div className="flex items-center gap-2 text-xs font-mono shrink-0">
+                        <span className="text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                           Đã gửi: {sent.deliveredCount}
                         </span>
-                        <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                        <span className="text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
                           Đã xem: {sent.openedCount}
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
-              </section>
-            )}
-          </main>
+              )}
+            </section>
+          )}
+        </main>
       </div>
     </div>
   );

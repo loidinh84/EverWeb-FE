@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   BedDouble,
   Building2,
@@ -59,7 +59,8 @@ export default function TravelPage() {
     }
   );
 
-  const [activeTab, setActiveTab] = useState("hotels");
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(location.state?.initialTab || "hotels");
   const [starFilter, setStarFilter] = useState("all");
 
   const hotels = useMemo(() => travelData.hotels || INITIAL_HOTELS, [travelData.hotels]);
